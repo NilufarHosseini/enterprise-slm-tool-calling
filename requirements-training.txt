@@ -1,0 +1,10 @@
+# Install CUDA-enabled PyTorch separately first; see README.
+unsloth
+transformers>=5,<6
+peft
+accelerate
+datasets
+safetensors
+huggingface_hub
+# Optional tracking; run with --mlflow to enable.
+mlflow

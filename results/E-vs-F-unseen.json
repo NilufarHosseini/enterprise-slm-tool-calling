@@ -1,0 +1,76 @@
+{
+  "metrics": {
+    "json_valid": {
+      "baseline": 1.0,
+      "finetuned": 1.0,
+      "delta_pp": 0.0
+    },
+    "schema_valid": {
+      "baseline": 1.0,
+      "finetuned": 1.0,
+      "delta_pp": 0.0
+    },
+    "action_correct": {
+      "baseline": 0.35,
+      "finetuned": 0.5,
+      "delta_pp": 15.000000000000002
+    },
+    "exact_match": {
+      "baseline": 0.35,
+      "finetuned": 0.5,
+      "delta_pp": 15.000000000000002
+    },
+    "task_success": {
+      "baseline": 0.35,
+      "finetuned": 0.5,
+      "delta_pp": 15.000000000000002
+    },
+    "hallucinated_tool": {
+      "baseline": 0.0,
+      "finetuned": 0.0,
+      "delta_pp": 0.0
+    },
+    "tool_selection_accuracy": {
+      "baseline": 0.7,
+      "finetuned": 1.0,
+      "delta_pp": 30.000000000000004
+    },
+    "argument_exact_accuracy": {
+      "baseline": 0.7,
+      "finetuned": 1.0,
+      "delta_pp": 30.000000000000004
+    },
+    "execution_success_given_predicted_call": {
+      "baseline": 1.0,
+      "finetuned": 1.0,
+      "delta_pp": 0.0
+    },
+    "clarification_accuracy": {
+      "baseline": 0.0,
+      "finetuned": 0.0,
+      "delta_pp": 0.0
+    },
+    "abstention_accuracy": {
+      "baseline": 0.0,
+      "finetuned": 0.0,
+      "delta_pp": 0.0
+    },
+    "false_call_on_noncall": {
+      "baseline": 0.5,
+      "finetuned": 1.0,
+      "delta_pp": 50.0
+    }
+  },
+  "paired_exact_match": {
+    "n": 120,
+    "improved": 18,
+    "regressed": 0,
+    "unchanged": 102,
+    "delta_pp": 15.0,
+    "bootstrap_95_ci_pp": [
+      9.166666666666666,
+      21.666666666666668
+    ]
+  },
+  "warning": null
+}

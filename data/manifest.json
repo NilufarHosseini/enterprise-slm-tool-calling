@@ -1,0 +1,42 @@
+{
+  "seed": 42,
+  "source": "Original synthetic examples, no external or customer data.",
+  "split_policy": "Distinct template families and identifier namespaces; unseen tools absent from train/validation.",
+  "counts": {
+    "train": {
+      "rows": 2400,
+      "categories": {
+        "clarify": 480,
+        "abstain": 360,
+        "single": 1080,
+        "multi": 480
+      }
+    },
+    "validation": {
+      "rows": 300,
+      "categories": {
+        "multi": 60,
+        "single": 135,
+        "clarify": 60,
+        "abstain": 45
+      }
+    },
+    "test": {
+      "rows": 300,
+      "categories": {
+        "clarify": 60,
+        "single": 135,
+        "abstain": 45,
+        "multi": 60
+      }
+    },
+    "unseen": {
+      "rows": 120,
+      "categories": {
+        "single": 60,
+        "clarify": 30,
+        "abstain": 30
+      }
+    }
+  }
+}

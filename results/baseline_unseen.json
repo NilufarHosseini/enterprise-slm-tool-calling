@@ -1,0 +1,225 @@
+{
+  "metadata": {
+    "model_dir": "C:\\Users\\NilufarHosseini\\foundry-local-demo\\models\\unsloth\\Qwen3.5-2B",
+    "model_files": {
+      "added_tokens.json": {
+        "bytes": 904,
+        "sha256": "e5f9bfb644ead13bd36dd6cfc41553a93b7c264c0a2e1ac67d033aa8250c8538"
+      },
+      "chat_template.jinja": {
+        "bytes": 7991,
+        "sha256": "ea210e5b4997b7b1d3af5ee3ad34e7677ffe38df7469e8d88089789b5a27fae5"
+      },
+      "config.json": {
+        "bytes": 2551,
+        "sha256": "579cf9046b2c5598fcb1c33af126e2bf3ee6dce2727e01283c78d66bf4ae0fbe"
+      },
+      "model.safetensors-00001-of-00001.safetensors": {
+        "bytes": 4548221488
+      },
+      "model.safetensors.index.json": {
+        "bytes": 64460,
+        "sha256": "aca8afed9da75b0f050b408d270766fd77627f1af401e240f61c3b47d0db02f9"
+      },
+      "preprocessor_config.json": {
+        "bytes": 781,
+        "sha256": "b99182e09450f26453502b3c3390cce36b33dc8c4a1f3ee21807762e168c74ab"
+      },
+      "processor_config.json": {
+        "bytes": 1300,
+        "sha256": "14932921ca485d458a04dafd8069fbb0a4505622a48208d19ed247115801385b"
+      },
+      "special_tokens_map.json": {
+        "bytes": 876,
+        "sha256": "ce5cbe737f4aacc7696180aac743091101b59e4dc5a338d9fc8a6f716aa513f7"
+      },
+      "tokenizer.json": {
+        "bytes": 19989343,
+        "sha256": "87a7830d63fcf43bf241c3c5242e96e62dd3fdc29224ca26fed8ea333db72de4"
+      },
+      "tokenizer_config.json": {
+        "bytes": 15713,
+        "sha256": "50470511708577d43f7c18c2d8e2ab02fb8abf3add1c40f60b74579d6d16e27e"
+      },
+      "video_preprocessor_config.json": {
+        "bytes": 817,
+        "sha256": "59c5c9eb52182eb14c06ffb10ca9effd29adce5f238a95de23ca14a38dbd2cb1"
+      },
+      "vocab.json": {
+        "bytes": 5234494,
+        "sha256": "4ab0d5c096294054b66444a116a20baf6e29998fc1fae410ffe4b6fadbc56b5c"
+      }
+    },
+    "prompt_sha256": "8ca7e7dfc6eb58c3769eea87f7e05fb36642be583cb6cddd44cff992e9fa0f57",
+    "adapter": null,
+    "backend": "unsloth",
+    "dtype": "BF16",
+    "split": "unseen",
+    "dataset_sha256": "827b2af0fcf68461bfa1b68673723d9c5ca2b848906bdd62a2f346df3b6e2b96",
+    "row_ids": [
+      "unseen-00000",
+      "unseen-00001",
+      "unseen-00002",
+      "unseen-00003",
+      "unseen-00004",
+      "unseen-00005",
+      "unseen-00006",
+      "unseen-00007",
+      "unseen-00008",
+      "unseen-00009",
+      "unseen-00010",
+      "unseen-00011",
+      "unseen-00012",
+      "unseen-00013",
+      "unseen-00014",
+      "unseen-00015",
+      "unseen-00016",
+      "unseen-00017",
+      "unseen-00018",
+      "unseen-00019",
+      "unseen-00020",
+      "unseen-00021",
+      "unseen-00022",
+      "unseen-00023",
+      "unseen-00024",
+      "unseen-00025",
+      "unseen-00026",
+      "unseen-00027",
+      "unseen-00028",
+      "unseen-00029",
+      "unseen-00030",
+      "unseen-00031",
+      "unseen-00032",
+      "unseen-00033",
+      "unseen-00034",
+      "unseen-00035",
+      "unseen-00036",
+      "unseen-00037",
+      "unseen-00038",
+      "unseen-00039",
+      "unseen-00040",
+      "unseen-00041",
+      "unseen-00042",
+      "unseen-00043",
+      "unseen-00044",
+      "unseen-00045",
+      "unseen-00046",
+      "unseen-00047",
+      "unseen-00048",
+      "unseen-00049",
+      "unseen-00050",
+      "unseen-00051",
+      "unseen-00052",
+      "unseen-00053",
+      "unseen-00054",
+      "unseen-00055",
+      "unseen-00056",
+      "unseen-00057",
+      "unseen-00058",
+      "unseen-00059",
+      "unseen-00060",
+      "unseen-00061",
+      "unseen-00062",
+      "unseen-00063",
+      "unseen-00064",
+      "unseen-00065",
+      "unseen-00066",
+      "unseen-00067",
+      "unseen-00068",
+      "unseen-00069",
+      "unseen-00070",
+      "unseen-00071",
+      "unseen-00072",
+      "unseen-00073",
+      "unseen-00074",
+      "unseen-00075",
+      "unseen-00076",
+      "unseen-00077",
+      "unseen-00078",
+      "unseen-00079",
+      "unseen-00080",
+      "unseen-00081",
+      "unseen-00082",
+      "unseen-00083",
+      "unseen-00084",
+      "unseen-00085",
+      "unseen-00086",
+      "unseen-00087",
+      "unseen-00088",
+      "unseen-00089",
+      "unseen-00090",
+      "unseen-00091",
+      "unseen-00092",
+      "unseen-00093",
+      "unseen-00094",
+      "unseen-00095",
+      "unseen-00096",
+      "unseen-00097",
+      "unseen-00098",
+      "unseen-00099",
+      "unseen-00100",
+      "unseen-00101",
+      "unseen-00102",
+      "unseen-00103",
+      "unseen-00104",
+      "unseen-00105",
+      "unseen-00106",
+      "unseen-00107",
+      "unseen-00108",
+      "unseen-00109",
+      "unseen-00110",
+      "unseen-00111",
+      "unseen-00112",
+      "unseen-00113",
+      "unseen-00114",
+      "unseen-00115",
+      "unseen-00116",
+      "unseen-00117",
+      "unseen-00118",
+      "unseen-00119"
+    ],
+    "few_shot_ids": [],
+    "max_length": 1024,
+    "max_new_tokens": 192,
+    "do_sample": false,
+    "torch": "2.14.1+cu130",
+    "transformers": "5.17.0",
+    "peak_allocated_gib": 4.214102745056152
+  },
+  "metrics": {
+    "n": 120,
+    "json_valid": 1.0,
+    "schema_valid": 1.0,
+    "action_correct": 0.35,
+    "exact_match": 0.35,
+    "task_success": 0.35,
+    "hallucinated_tool": 0.0,
+    "tool_selection_accuracy": 0.7,
+    "argument_exact_accuracy": 0.7,
+    "execution_success_given_predicted_call": 1.0,
+    "clarification_accuracy": 0.0,
+    "abstention_accuracy": 0.0,
+    "false_call_on_noncall": 0.5,
+    "denominators": {
+      "expected_calls": 60,
+      "expected_clarify": 30,
+      "expected_abstain": 30,
+      "predicted_calls": 72
+    },
+    "by_category": {
+      "abstain": {
+        "n": 30,
+        "exact_match": 0.0
+      },
+      "clarify": {
+        "n": 30,
+        "exact_match": 0.0
+      },
+      "single": {
+        "n": 60,
+        "exact_match": 0.7
+      }
+    },
+    "mean_latency_s": 1.4239243091668565
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "metrics": {
+    "json_valid": {
+      "baseline": 1.0,
+      "finetuned": 1.0,
+      "delta_pp": 0.0
+    },
+    "schema_valid": {
+      "baseline": 0.7666666666666667,
+      "finetuned": 1.0,
+      "delta_pp": 23.33333333333333
+    },
+    "action_correct": {
+      "baseline": 0.4166666666666667,
+      "finetuned": 0.9633333333333334,
+      "delta_pp": 54.666666666666664
+    },
+    "exact_match": {
+      "baseline": 0.24,
+      "finetuned": 0.9566666666666667,
+      "delta_pp": 71.66666666666667
+    },
+    "task_success": {
+      "baseline": 0.24,
+      "finetuned": 0.9566666666666667,
+      "delta_pp": 71.66666666666667
+    },
+    "hallucinated_tool": {
+      "baseline": 0.0,
+      "finetuned": 0.0,
+      "delta_pp": 0.0
+    },
+    "tool_selection_accuracy": {
+      "baseline": 0.28717948717948716,
+      "finetuned": 1.0,
+      "delta_pp": 71.28205128205128
+    },
+    "argument_exact_accuracy": {
+      "baseline": 0.28717948717948716,
+      "finetuned": 0.9897435897435898,
+      "delta_pp": 70.25641025641026
+    },
+    "execution_success_given_predicted_call": {
+      "baseline": 0.86,
+      "finetuned": 1.0,
+      "delta_pp": 14.000000000000002
+    },
+    "clarification_accuracy": {
+      "baseline": 0.26666666666666666,
+      "finetuned": 0.85,
+      "delta_pp": 58.33333333333333
+    },
+    "abstention_accuracy": {
+      "baseline": 0.0,
+      "finetuned": 0.9555555555555556,
+      "delta_pp": 95.55555555555556
+    },
+    "false_call_on_noncall": {
+      "baseline": 0.23809523809523808,
+      "finetuned": 0.08571428571428572,
+      "delta_pp": -15.238095238095237
+    }
+  },
+  "paired_exact_match": {
+    "n": 300,
+    "improved": 217,
+    "regressed": 2,
+    "unchanged": 81,
+    "delta_pp": 71.66666666666667,
+    "bootstrap_95_ci_pp": [
+      66.0,
+      76.66666666666667
+    ]
+  },
+  "warning": null
+}
