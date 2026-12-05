@@ -1,5 +1,6 @@
 import json
 import time
+from html import escape
 from datetime import datetime
 
 import streamlit as st
@@ -45,6 +46,7 @@ st.markdown(
         }
 
         .hero h1 {
+            color: #ffffff;
             margin: 0 0 0.4rem 0;
             font-size: 2.2rem;
         }
@@ -72,6 +74,7 @@ st.markdown(
         }
 
         .story-card h4 {
+            color: #ffffff;
             margin-top: 0;
             margin-bottom: 0.35rem;
             font-size: 1.05rem;
@@ -112,6 +115,7 @@ st.markdown(
         }
 
         .panel {
+            color: #0f172a;
             background: #ffffff;
             border-radius: 20px;
             padding: 1.1rem 1.1rem 1rem 1.1rem;
@@ -217,9 +221,9 @@ def metric_card(label: str, value: str, sub: str = ""):
     st.markdown(
         f"""
         <div class="metric-card">
-            <div class="metric-label">{label}</div>
-            <div class="metric-value">{value}</div>
-            <div class="metric-sub">{sub}</div>
+            <div class="metric-label">{escape(str(label))}</div>
+            <div class="metric-value">{escape(str(value))}</div>
+            <div class="metric-sub">{escape(str(sub))}</div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -227,110 +231,176 @@ def metric_card(label: str, value: str, sub: str = ""):
 
 
 def render_json(data):
-    formatted = json.dumps(data, indent=2, ensure_ascii=False)
-    st.markdown(
-        f'<div class="json-box"><pre style="margin:0;">{formatted}</pre></div>',
-        unsafe_allow_html=True,
-    )
+    st.code(json.dumps(data, indent=2, ensure_ascii=False, default=str), language="json")
 
 
-def get_action_pill(action: str):
-    if action == "call":
-        return '<span class="pill pill-green">CALL</span>'
-    if action == "clarify":
-        return '<span class="pill pill-amber">CLARIFY</span>'
-    if action == "abstain":
-        return '<span class="pill pill-red">ABSTAIN</span>'
-    return '<span class="pill pill-blue">UNKNOWN</span>'
+def get_action_pill(action):
+    styles = {"call": ("green", "CALL"), "clarify": ("amber", "CLARIFY"),
+              "abstain": ("blue", "ABSTAIN")}
+    color, label = styles.get(action, ("red", "UNKNOWN"))
+    return f'<span class="pill pill-{color}">{label}</span>'
 
 
-def render_result_block(title: str, result: dict, model_caption: str):
-    st.markdown(f'<div class="model-title">{title}</div>', unsafe_allow_html=True)
+def get_action(result):
+    decision = result.get("decision")
+    return str(decision.get("action", "unknown")) if isinstance(decision, dict) else "unknown"
+
+
+def seconds(value):
+    return f"{value:.2f}s" if isinstance(value, (int, float)) else "n/a"
+
+
+def render_result_block(title, result, model_caption):
+    st.markdown(f'<div class="model-title">{escape(title)}</div>', unsafe_allow_html=True)
     st.caption(model_caption)
+    if result.get("_request_error"):
+        st.error("Local inference failed. Check LM Studio, the model identifier and available VRAM.")
+        st.code(str(result["_request_error"]), language=None)
+        return
 
-    decision = result.get("decision", {})
+    decision = result.get("decision")
     usage = result.get("usage") or {}
+    if not isinstance(usage, dict):
+        usage = {}
+    details = usage.get("completion_tokens_details") or {}
+    reasoning_tokens = details.get("reasoning_tokens") if isinstance(details, dict) else None
+    action = get_action(result)
     valid = result.get("valid", False)
-
-    action = decision.get("action", "unknown")
-    latency = result.get("latency_s", None)
-    total_tokens = usage.get("total_tokens", None)
-    reasoning_tokens = None
-    if isinstance(usage.get("completion_tokens_details"), dict):
-        reasoning_tokens = usage["completion_tokens_details"].get("reasoning_tokens")
+    latency = seconds(result.get("latency_s"))
+    total_tokens = usage.get("total_tokens")
 
     st.markdown(get_action_pill(action), unsafe_allow_html=True)
     st.markdown(
         f"""
-        <span class="pill pill-blue">Valid: {"Yes" if valid else "No"}</span>
-        <span class="pill pill-blue">Latency: {latency:.2f}s</span>
-        <span class="pill pill-blue">Tokens: {total_tokens if total_tokens is not None else "n/a"}</span>
-        <span class="pill pill-blue">Reasoning tokens: {reasoning_tokens if reasoning_tokens is not None else "n/a"}</span>
+        <span class="pill pill-blue">Schema valid: {'Yes' if valid else 'No'}</span>
+        <span class="pill pill-blue">Latency: {latency}</span>
+        <span class="pill pill-blue">Tokens: {escape(str(total_tokens if total_tokens is not None else 'n/a'))}</span>
+        <span class="pill pill-blue">Reasoning tokens: {escape(str(reasoning_tokens if reasoning_tokens is not None else 'n/a'))}</span>
         """,
         unsafe_allow_html=True,
     )
-
-    st.markdown("**Parsed Decision**")
-    render_json(decision)
+    if decision is not None:
+        st.markdown("**Parsed Decision**")
+        render_json(decision)
+    else:
+        st.caption("No validated decision returned.")
 
     if result.get("tool_results"):
-        st.markdown("**Tool Results**")
+        st.markdown("**Synthetic Tool Results**")
         render_json(result["tool_results"])
 
-    with st.expander("Raw output"):
-        st.code(result.get("raw_output", ""), language="json")
-
     if not valid and result.get("error"):
-        st.error(result["error"])
+        st.error(str(result["error"]))
+    with st.expander("Raw output"):
+        st.code(str(result.get("raw_output") or "(empty response)"), language="json")
+        if result.get("finish_reason"):
+            st.caption(f"Finish reason: {result['finish_reason']}")
 
 
-def run_and_time(prompt: str, model_id: str):
+def run_and_time(prompt, model_id):
     start = time.perf_counter()
-    result = run_live(prompt, model_id)
-    end = time.perf_counter()
-    result["_wall_time_s"] = end - start
+    try:
+        result = run_live(prompt, model_id)
+        if not isinstance(result, dict):
+            raise TypeError("run_live did not return a dictionary")
+        result = dict(result)
+    except Exception as exc:
+        result = {"_request_error": f"{type(exc).__name__}: {exc}"}
+    result["_wall_time_s"] = time.perf_counter() - start
     return result
 
 
 # =========================
 # Sidebar
 # =========================
+
+if "request_prompt" not in st.session_state:
+    st.session_state.request_prompt = DEFAULT_PROMPT
+
+if "run_requested" not in st.session_state:
+    st.session_state.run_requested = False
+
+
+def select_prompt(prompt):
+    st.session_state.request_prompt = prompt
+    st.session_state.run_requested = True
+
+
 with st.sidebar:
     st.title("⚙️ Demo Controls")
-    st.markdown("Use the controls below to compare the **baseline** and **fine-tuned** local SLMs.")
+
+    st.caption(
+        "Compare the original and fine-tuned local models."
+    )
 
     user_prompt = st.text_area(
         "User request",
-        value=DEFAULT_PROMPT,
+        key="request_prompt",
         height=120,
-        help="Try supported tool-routing prompts, clarification cases, or abstention cases.",
     )
 
-    run_both = st.button("▶ Run side-by-side comparison", use_container_width=True, type="primary")
+    manual_run = st.button(
+        "▶ Run side-by-side comparison",
+        use_container_width=True,
+        type="primary",
+        disabled=not user_prompt.strip(),
+    )
 
-    st.markdown("---")
+    st.divider()
+
     st.markdown("### Models")
     st.write(f"**Baseline:** `{BASELINE_MODEL_ID}`")
     st.write(f"**Fine-tuned:** `{FINETUNED_MODEL_ID}`")
 
-    st.markdown("---")
-    st.markdown("### Suggested demo prompts")
-    example_prompts = [
-        "Get revenue for Spain for Q1.",
-        "List customer T-C921 orders for 2024.",
-        "Find stock of T-SKU-681 at T-WH-20.",
-        "Two independent checks: Find stock of T-SKU-367 at T-WH-13. Then Search Sales documents for travel policy T-177.",
-        "Book a flight to Spain.",
-    ]
-    for p in example_prompts:
-        if st.button(p, use_container_width=True):
-            st.session_state["quick_prompt"] = p
+    st.divider()
 
-    if "quick_prompt" in st.session_state:
-        user_prompt = st.session_state["quick_prompt"]
+    st.markdown("### Explore demo scenarios")
 
-    st.markdown("---")
-    st.caption("This demo compares **local-only inference** via LM Studio-backed models.")
+    example_prompts = {
+        "📊 Single Tool Calling":
+            "List customer T-C921 orders for 2024.",
+
+        "📦 Inventory Lookup":
+            "Find stock of T-SKU-681 at T-WH-20.",
+
+        "🔀 Multiple Tool Calling":
+            "Two independent checks: Find stock of "
+            "T-SKU-367 at T-WH-13. Then Search Sales "
+            "documents for travel policy T-177.",
+
+        "❓ Clarification":
+            "Get revenue for Spain for Q1.",
+
+        "🛡️ Abstention":
+            "Book a flight to Spain.",
+    }
+
+    for i, (label, prompt) in enumerate(
+        example_prompts.items()
+    ):
+        st.button(
+            label,
+            key=f"example_{i}",
+            on_click=select_prompt,
+            args=(prompt,),
+            use_container_width=True,
+        )
+
+    st.divider()
+
+    st.caption(
+        "Local-only inference powered by LM Studio. Tool outputs are synthetic; schema validity is not semantic correctness."
+    )
+
+
+user_prompt = st.session_state.request_prompt
+
+auto_run = st.session_state.pop("run_requested", False)
+
+run_both = bool(
+    (manual_run or auto_run) and user_prompt.strip()
+)
+
 
 
 # =========================
@@ -342,7 +412,7 @@ st.markdown(
         <h1>Enterprise Tool-Calling with a Local Fine-Tuned SLM</h1>
         <p><b>Goal:</b> Show how a small local model can be transformed into a specialized enterprise tool router.</p>
         <p><b>Base model:</b> {BENCHMARKS["base_model"]} · <b>Method:</b> BF16 LoRA fine-tuning · <b>Hardware:</b> {BENCHMARKS["hardware"]}</p>
-        <p><b>Business message:</b> Private, local, low-cost agentic inference with a measurable quality uplift.</p>
+        <p><b>Business message:</b> Local agentic inference with a measurable benchmark quality uplift.</p>
     </div>
     """,
     unsafe_allow_html=True,
@@ -424,11 +494,13 @@ st.markdown(
 )
 
 st.write("")
-st.text_area("Current request", value=user_prompt, height=100, key="display_prompt", disabled=True)
+st.markdown("**Current request**")
+st.code(user_prompt, language=None)
 
 if run_both:
-    with st.spinner("Running both models..."):
+    with st.spinner("Running the original model..."):
         baseline_result = run_and_time(user_prompt, BASELINE_MODEL_ID)
+    with st.spinner("Running the fine-tuned model..."):
         finetuned_result = run_and_time(user_prompt, FINETUNED_MODEL_ID)
 
     st.session_state["baseline_result"] = baseline_result
@@ -441,33 +513,31 @@ if "baseline_result" in st.session_state and "finetuned_result" in st.session_st
         f"Last run: {st.session_state.get('run_timestamp', 'n/a')} | Prompt: {st.session_state.get('last_prompt', '')}"
     )
 
+    if user_prompt != st.session_state.get("last_prompt"):
+        st.caption("The results below belong to the previous request. Click Run to evaluate your edited request.")
     col_left, col_right = st.columns(2)
 
     with col_left:
-        st.markdown('<div class="model-panel">', unsafe_allow_html=True)
         render_result_block(
             "Baseline Model",
             st.session_state["baseline_result"],
             "Generic local SLM before specialization",
         )
-        st.markdown("</div>", unsafe_allow_html=True)
 
     with col_right:
-        st.markdown('<div class="model-panel">', unsafe_allow_html=True)
         render_result_block(
             "Fine-Tuned Model",
             st.session_state["finetuned_result"],
             "LoRA-specialized local SLM for enterprise tool calling",
         )
-        st.markdown("</div>", unsafe_allow_html=True)
 
     st.markdown('<div class="section-title">3. Interpretation</div>', unsafe_allow_html=True)
 
     b = st.session_state["baseline_result"]
     f = st.session_state["finetuned_result"]
 
-    b_action = (b.get("decision") or {}).get("action", "unknown")
-    f_action = (f.get("decision") or {}).get("action", "unknown")
+    b_action = get_action(b)
+    f_action = get_action(f)
 
     colx, coly, colz = st.columns(3)
     with colx:
@@ -475,8 +545,9 @@ if "baseline_result" in st.session_state and "finetuned_result" in st.session_st
     with coly:
         metric_card("Fine-tuned action", f_action.upper(), "Decision type chosen by the specialized model")
     with colz:
-        delta = (b.get("latency_s", 0) - f.get("latency_s", 0))
-        metric_card("Latency difference", f"{delta:+.2f}s", "Baseline minus fine-tuned")
+        bl, fl = b.get("latency_s"), f.get("latency_s")
+        delta = f"{bl - fl:+.2f}s" if isinstance(bl, (int, float)) and isinstance(fl, (int, float)) else "n/a"
+        metric_card("Latency difference", delta, "Baseline minus fine-tuned")
 
     st.markdown(
         """
@@ -490,6 +561,7 @@ if "baseline_result" in st.session_state and "finetuned_result" in st.session_st
     )
 
 st.markdown('<div class="section-title">4. Evaluation Results</div>', unsafe_allow_html=True)
+st.caption("Recorded BF16 zero-shot benchmark (300 known-tool and 120 unseen-tool questions), not live Q8_0 accuracy.")
 
 r1, r2 = st.columns(2)
 with r1:
@@ -499,7 +571,7 @@ with r1:
             <h4 style="margin-top:0;">Known Tools Benchmark</h4>
             <p><b>Before:</b> 24.0% exact match</p>
             <p><b>After LoRA:</b> 95.7% exact match</p>
-            <p><b>Interpretation:</b> The model became highly reliable on the enterprise tool schemas it was trained for.</p>
+            <p><b>Interpretation:</b> The model achieved 287 of 300 exact matches on this synthetic test set.</p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -511,7 +583,7 @@ with r2:
             <h4 style="margin-top:0;">Unseen Tools Benchmark</h4>
             <p><b>Before:</b> 35.0% exact match</p>
             <p><b>After LoRA:</b> 50.0% exact match</p>
-            <p><b>Interpretation:</b> Some generalization improved, but unseen-tool safety remains a limitation.</p>
+            <p><b>Interpretation:</b> All 60 supported calls were correct, but all 60 requests requiring clarification or abstention were incorrectly routed to tools.</p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -557,7 +629,7 @@ with t3:
             <h4 style="margin-top:0;">Business relevance</h4>
             <ul>
                 <li>Private local deployment</li>
-                <li>Lower cost than large hosted models</li>
+                <li>No hosted inference required for this local demo</li>
                 <li>Strong fit for controlled agentic workflows</li>
             </ul>
         </div>
