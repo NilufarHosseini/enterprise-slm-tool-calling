@@ -356,24 +356,30 @@ with st.sidebar:
 
     st.markdown("### Explore demo scenarios")
 
+    
     example_prompts = {
-        "📊 Single Tool Calling":
-            "List customer T-C921 orders for 2024.",
+        "📊 Sales Analytics":
+            "What did Chile record as revenue during "
+            "quarter 1 of calendar year 2026?",
 
-        "📦 Inventory Lookup":
-            "Find stock of T-SKU-681 at T-WH-20.",
+        "📦 Missing Warehouse":
+            "At a warehouse, how many units of "
+            "X-SKU-753 remain?",
+
+        "❓ Missing Model Metric":
+            "Inspect performance of registered model "
+            "x_model_33.",
+
+        "🛡️ Unsupported Pipeline Operation":
+            "Kick off x_pipeline_11 again now.",
 
         "🔀 Multiple Tool Calling":
-            "Two independent checks: Find stock of "
-            "T-SKU-367 at T-WH-13. Then Search Sales "
-            "documents for travel policy T-177.",
-
-        "❓ Clarification":
-            "Get revenue for Spain for Q1.",
-
-        "🛡️ Abstention":
-            "Book a flight to Spain.",
+            "Answer these independent requests together: "
+            "For the year 2026, pull the order records "
+            "associated with X-C820. In addition, "
+            "Quarter 3, 2027, Denmark: retrieve units.",
     }
+
 
     for i, (label, prompt) in enumerate(
         example_prompts.items()

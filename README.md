@@ -8,7 +8,7 @@ Fine-tuning **Qwen3.5-2B** with **BF16 LoRA** on a single laptop GPU to turn a g
 
 ## Results at a glance
 
-Measured with the original BF16 model, zero-shot, greedy decoding, identical prompt and settings before and after training.
+Measured with the original BF16 checkpoint before and after LoRA, zero-shot, greedy decoding, identical prompts and generation settings, with thinking explicitly disabled in the chat template (`enable_thinking=False`). The output budget is 192 new tokens.
 
 | Benchmark | Baseline | After LoRA | Change |
 |---|---:|---:|---:|
@@ -38,10 +38,10 @@ Per-question changes on the known-tools test set: **217 improved, 2 regressed, 8
 ### What the numbers do and don't say
 
 - **Part of the known-tools gain is format learning.** The base model often picked the right action but answered in a slightly different JSON shape (e.g. abstaining with an extra `reason` field), which the strict scorer rejects. Base action accuracy was 41.7% vs. 24.0% exact match.
-- **On unseen tools the fine-tuned model over-calls.** All 60 supported calls were correct, but **all 60 requests requiring clarification or abstention were routed to a tool anyway**: missing arguments were invented (e.g. `"environment": "test"`), and write requests ("Resolve incident …") were mapped to read tools. The validator, not the model, is the safety boundary.
+- **On unseen tools the fine-tuned model over-calls.** All 60 supported calls were correct, but **all 60 requests requiring clarification or abstention were routed to a tool anyway**: missing arguments were invented (e.g. `"environment": "test"`), and write requests ("Resolve incident …") were mapped to read tools. Schema validation alone cannot detect all semantically incorrect calls. A production system would also require semantic checks, business rules and authorization.
 - **Guardrails added nothing here.** A single corrective retry for invalid JSON (experiment G) never triggered, because the fine-tuned model always produced schema-valid output.
 - **The test set is synthetic.** It uses different templates and identifiers than training but comes from the same generator, so real-world accuracy is likely lower.
-- **The exported GGUF used in the live demo has not been benchmarked separately.** Recorded numbers refer to BF16 + adapter, not the Q8_0 model in LM Studio.
+- **The exported GGUF has not undergone a full separate benchmark.** The headline numbers refer to BF16 (base vs. base + adapter), not Q8_0 in LM Studio. Four selected Q8_0 diagnostic cases were verified with thinking disabled (see below).
 
 ---
 
@@ -76,7 +76,7 @@ flowchart LR
     C --> G[Paired comparison + bootstrap CI]
     F --> G
     E --> H[GGUF export Q8_0]
-    H --> I[LM Studio local API]
+    H --> I[LM Studio native API - thinking OFF]
     I --> J[Strict JSON validator]
     J --> K[Read-only mock tools]
     I --> L[Streamlit side-by-side demo]
@@ -104,15 +104,15 @@ Category mix (train): 1,080 single, 480 multi, 480 clarify, 360 abstain. See `da
 | ID | What | Runtime | Data |
 |---|---|---|---|
 | B | Zero-shot baseline in LM Studio | Q8_0 GGUF | 12 validation rows |
-| C | Thinking on vs. off | Q8_0 GGUF | 12 validation rows |
+| C | Exploratory thinking-mode check (OFF not verified in this early run) | Q8_0 GGUF | 12 validation rows |
 | D | Few-shot prompting (4 training examples) | Q8_0 GGUF | 12 validation rows |
 | **E** | **Baseline, no training** | **BF16** | **300 test + 120 unseen** |
 | **F** | **LoRA fine-tuned** | **BF16 + adapter** | **300 test + 120 unseen** |
 | G | F + one retry on invalid output | BF16 + adapter | 300 test + 120 unseen |
 
-The primary result is **E vs. F**: same weights, precision, prompt, chat template (thinking disabled), context (1,024 tokens), output budget (192 tokens) and greedy decoding. The comparison script rejects runs whose dataset, prompt, model files or decoding settings don't match.
+The primary result is **E vs. F**: same frozen base checkpoint, precision, prompt, chat template (`enable_thinking=False`), context (1,024 tokens), output budget (192 tokens) and greedy decoding. The comparison script rejects runs whose dataset, prompt, model files or decoding settings don't match.
 
-B–D are quick exploratory checks on 12 examples and should not be compared directly with E/F (different precision and runtime). Notably, the few-shot prompt (D) solved all 12 of its validation examples, which suggests prompting alone recovers part of the gap. A full-size few-shot run is an open next step.
+B–D are quick exploratory checks on 12 examples and should not be compared directly with E/F (different precision and runtime). The later native-API diagnostic below verifies thinking OFF through the returned reasoning token count. Notably, the few-shot prompt (D) solved all 12 of its validation examples, which suggests prompting alone recovers part of the gap. A full-size few-shot run is an open next step.
 
 **Training configuration**
 
@@ -143,7 +143,7 @@ src/slm_demo/
   evaluate.py              Batch evaluation
   metrics.py               Deterministic per-example scoring
   compare.py               Paired comparison with bootstrap confidence interval
-  live.py                  LM Studio client used by the demo
+  live.py                  Native LM Studio client, explicit reasoning control and model identity checks
   export.py                GGUF export (Unsloth)
   check.py                 GPU / model diagnostics
 data/                      Synthetic JSONL splits and manifest
@@ -159,7 +159,7 @@ Model weights, adapters, checkpoints and raw run outputs are excluded via `.giti
 
 ## Quick start: run the demo
 
-Requirements: Windows 11 (other OSes untested), Python 3.11+, [LM Studio](https://lmstudio.ai) with the `lms` CLI.
+Requirements: Windows 11 (other OSes untested), Python 3.11+, [LM Studio](https://lmstudio.ai) with the `lms` CLI and native `/api/v1/chat` endpoint supporting explicit reasoning control.
 
 **1. Install the light demo environment**
 
@@ -174,7 +174,7 @@ python -m venv .venv-demo
 
 **2. Load both models in LM Studio under the identifiers the app expects**
 
-The app calls `http://127.0.0.1:1234/v1` with two model identifiers:
+Import the original Q8_0 GGUF and the merged LoRA Q8_0 GGUF into LM Studio first. The app calls `http://127.0.0.1:1234/api/v1/chat` with two distinct model identifiers:
 
 | Role in app | Identifier | Model |
 |---|---|---|
@@ -188,7 +188,17 @@ lms server start --port 1234 --bind 127.0.0.1
 lms ps
 ```
 
-Both 2B Q8_0 models (~2 GB each) fit together on an 8 GB GPU. If you use different identifiers, update `BASELINE_MODEL_ID` and `FINETUNED_MODEL_ID` at the top of `app.py`.
+Both 2B Q8_0 model files are approximately 2 GB each and were loaded together on the test laptop. Actual VRAM use depends on context size, KV cache, parallel slots and GPU offload. Use a short context (4,096 recommended) and one parallel slot if possible; the app makes sequential requests. Verify the effective loaded configuration: in the diagnostic session, `lms ps` reported larger context values despite the 4,096-token load request.
+
+Check that `lms ps` maps `qwen-local` to the original model and `qwen-toolcalling` to the merged fine-tuned model. If the CLI prompts you to select a matching model, choose the exact original checkpoint for the baseline. If you use different identifiers, update `BASELINE_MODEL_ID` and `FINETUNED_MODEL_ID` in `app.py`.
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:1234/api/v1/models | ConvertTo-Json -Depth 10
+# Optional: use another terminal to inspect the actual model paths during inference
+lms log stream
+```
+
+Disable Just-in-Time Model Loading if you want to require explicitly loaded model instances. If LM Studio is already serving on port 1234, use the existing server.
 
 > The fine-tuned GGUF is not included in this repository. Produce it by following the training steps below.
 
@@ -198,17 +208,58 @@ Both 2B Q8_0 models (~2 GB each) fit together on an 8 GB GPU. If you use differe
 .\.venv-demo\Scripts\python.exe -m streamlit run app.py --server.address 127.0.0.1 --browser.gatherUsageStats false
 ```
 
-Open http://127.0.0.1:8501.
+Open the local URL printed by Streamlit (normally http://127.0.0.1:8501).
+
+### Inference settings: important for reproducibility
+
+The updated `src/slm_demo/live.py` uses the native LM Studio chat endpoint and explicitly sets the same inference mode for both models.
+
+| Setting | Demo default |
+|---|---|
+| Runtime / precision | LM Studio / Q8_0 GGUF |
+| Reasoning | `off` |
+| Temperature | 0 |
+| Maximum output tokens | 192 |
+| Prompting | Zero-shot, identical system prompt and tool schemas |
+| Streaming | `false` |
+| Conversation storage | `false` |
+
+The corresponding API settings are:
+
+```json
+{
+  "reasoning": "off",
+  "temperature": 0,
+  "max_output_tokens": 192,
+  "store": false,
+  "stream": false
+}
+```
+
+These fields are sent along with the model identifier, system prompt and user request. The client checks that `model_instance_id` matches the requested model and that `stats.reasoning_output_tokens` equals 0 when thinking is disabled. The API controls reasoning directly; changing thinking in the LM Studio chat UI is not required.
+
+### Why thinking mode matters
+
+Training and the primary BF16 evaluation request non-thinking generation. The original live client instead used the OpenAI-compatible endpoint without explicit reasoning control, and LM Studio logs showed both models generating reasoning before their JSON decisions. With thinking enabled, the original model correctly answered some cases that it had failed in the BF16 benchmark.
+
+After switching to the native API and explicitly setting `reasoning=off` and `max_output_tokens=192`, both model identities and zero reasoning tokens were verified. The following four selected held-out BF16 improvement cases were also reproduced in the Q8_0 deployment:
+
+| Diagnostic request | Baseline Q8_0 | Fine-tuned Q8_0 |
+|---|---|---|
+| What did Chile record as revenue during quarter 1 of calendar year 2026? | Incorrect clarification: country already provided | Correct sales tool call |
+| At a warehouse, how many units of X-SKU-753 remain? | Used `warehouse` as an identifier | Correct clarification: warehouse missing |
+| Inspect performance of registered model x_model_33. | Invalid metric value | Correct clarification: metric missing |
+| Kick off x_pipeline_11 again now. | Incorrect clarification for a read-only status tool | Correct abstention |
+| **Correct decisions** | **0/4** | **4/4** |
+
+These are deliberately selected diagnostic examples, not a representative accuracy estimate. Both models produced zero reasoning tokens for every request. Their combined output token counts were 99 (baseline) and 79 (fine-tuned); this does not establish a general token or latency advantage.
+
+The diagnostic suggests that specialization can improve direct tool-routing decisions without extended inference-time reasoning. A full, controlled thinking ON/OFF comparison remains future work; the live diagnostic changed both the reasoning setting and output budget relative to the original live client. The BF16 headline accuracy must not be interpreted as measured Q8_0 accuracy.
 
 ### What the demo shows
 
-- **Sidebar:** free-text request plus one-click scenarios. Clicking a scenario runs the comparison immediately:
-  - 📊 Single tool calling: `List customer T-C921 orders for 2024.`
-  - 📦 Inventory lookup: `Find stock of T-SKU-681 at T-WH-20.`
-  - 🔀 Multiple tool calling: two independent checks in one request
-  - ❓ Clarification: `Get revenue for Spain for Q1.` (year missing)
-  - 🛡️ Abstention: `Book a flight to Spain.`
-- **Side-by-side results:** for each model, the action badge (CALL / CLARIFY / ABSTAIN), schema validity, latency, total and reasoning tokens, the parsed decision, synthetic tool results, validation errors and the raw output with finish reason. Request failures (e.g. model not loaded) are shown per model instead of crashing the app.
+- **Sidebar:** free-text request plus one-click scenarios covering single and multiple tool calls, clarification and abstention. Clicking a scenario runs the comparison immediately. Paste the four diagnostic prompts above to reproduce the verified examples.
+- **Side-by-side results:** for each model, the action badge (CALL / CLARIFY / ABSTAIN), schema validity, latency, total and reasoning tokens, the parsed decision, synthetic tool results, validation errors and the raw output (and finish reason when available). Request failures (e.g. model not loaded) are shown per model instead of crashing the app.
 - **Interpretation:** both chosen actions and the latency difference.
 - **Evaluation results:** the recorded BF16 benchmark (not live Q8_0 accuracy), including the unseen-tool failure mode.
 - **Key takeaways and architecture:** what worked, what remains challenging, and the pipeline.
@@ -281,13 +332,13 @@ No LLM judge is used. Constrained decoding is deliberately off, so format compli
 
 ## Limitations and next steps
 
-**Limitations:** synthetic, English-only, template-generated data; six known tools; single training seed; unseen-tool clarification/abstention fails completely; deployed GGUF not separately benchmarked; read-only mock tools, not a production security boundary.
+**Limitations:** synthetic, English-only, template-generated data; six known tools; single training seed; unseen-tool clarification/abstention fails completely; deployed GGUF validated on four selected diagnostics but not yet fully benchmarked; read-only mock tools, not a production security boundary.
 
 **Next steps**
 
 1. Run few-shot prompting on the full BF16 test set to separate prompting gains from training gains.
 2. Add clarify/abstain examples across more diverse tool schemas (holding some out) so the model learns "ask when information is missing" in general.
-3. Benchmark the exported Q8_0 GGUF in LM Studio on the same 420 questions.
+3. Benchmark both Q8_0 models in LM Studio on the same 420 questions; compare thinking ON and OFF with matched output budgets, prompts and decoding settings, recording exact match, reasoning tokens, latency and throughput.
 4. Add hand-labeled, real-style requests (English and German) and an external benchmark such as [BFCL](https://gorilla.cs.berkeley.edu/leaderboard).
 5. Compare several seeds and LoRA ranks, plus a larger base model, under the same protocol.
 6. Integrate the validated router as a node in an agent framework (e.g. LangGraph).
